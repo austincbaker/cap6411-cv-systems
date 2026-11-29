@@ -166,6 +166,8 @@ SUMMARY_METRICS = [
 def load_runs(suite: Path) -> list[dict]:
     records = []
     for path in sorted(suite.glob("*/suite_run.json")):
+        if ".failed-" in path.parent.name:  # a set-aside attempt (see energy_suite --resume)
+            continue
         records.append(json.loads(path.read_text()))
     return records
 

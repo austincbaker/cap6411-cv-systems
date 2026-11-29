@@ -142,7 +142,8 @@ def mean_of(entry: Optional[dict], key: str) -> Optional[float]:
 def pct(a: Optional[float], b: Optional[float]) -> str:
     if a is None or b is None or b == 0:
         return "–"
-    return f"{(1 - a / b) * 100:.0f}%"
+    change = (1 - a / b) * 100
+    return f"{change:.0f}% lower" if change >= 0 else f"{-change:.0f}% higher"
 
 
 def scatter(suites: list[dict], out: Path) -> Path:
@@ -244,7 +245,15 @@ def write_section(suites: list[dict], out: Path, figures: Path) -> None:
         md += setup_lines(suite)
     md.append("")
 
-    latest = suites[-1]
+    # key numbers from the latest suite that has both headline conditions
+    latest = next(
+        (
+            suite
+            for suite in reversed(suites)
+            if {"fixed_2s", "gated_0.5s"} <= set(condition_table(suite))
+        ),
+        suites[-1],
+    )
     c = condition_table(latest)
     fixed, gated, idle = c.get("fixed_2s"), c.get("gated_0.5s"), c.get("idle")
     md += ["## Key numbers", ""]
@@ -252,13 +261,13 @@ def write_section(suites: list[dict], out: Path, figures: Path) -> None:
         md += [
             f"- Gated 0.5 s against fixed 2 s ({latest['name']}): package power "
             f"{fmt(gated['stats'].get('package_w'))} W vs {fmt(fixed['stats'].get('package_w'))} W "
-            f"({pct(mean_of(gated, 'package_w'), mean_of(fixed, 'package_w'))} lower); above idle "
+            f"({pct(mean_of(gated, 'package_w'), mean_of(fixed, 'package_w'))}); above idle "
             f"{fmt(gated['stats'].get('package_inc_w'))} W vs "
             f"{fmt(fixed['stats'].get('package_inc_w'))} W "
-            f"({pct(mean_of(gated, 'package_inc_w'), mean_of(fixed, 'package_inc_w'))} lower). "
+            f"({pct(mean_of(gated, 'package_inc_w'), mean_of(fixed, 'package_inc_w'))}). "
             f"System load {fmt(gated['stats'].get('system_w'))} W vs "
             f"{fmt(fixed['stats'].get('system_w'))} W "
-            f"({pct(mean_of(gated, 'system_w'), mean_of(fixed, 'system_w'))} lower).",
+            f"({pct(mean_of(gated, 'system_w'), mean_of(fixed, 'system_w'))}).",
             f"- Calls per hour: {fmt(gated['stats'].get('calls_h'), 0)} gated vs "
             f"{fmt(fixed['stats'].get('calls_h'), 0)} fixed; gestures named "
             f"{fmt(gated['stats'].get('named'))} vs {fmt(fixed['stats'].get('named'))} "

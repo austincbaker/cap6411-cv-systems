@@ -311,3 +311,9 @@ def test_calibration_can_force_package_domain_and_reference_interval(tmp_path):
     assert table["domain"] == analyze.DOMAIN_LABEL["package"]
     assert full["j_per_call"] == pytest.approx(3.0 * 600 / 290)
     assert all("fixed_1s_1" not in e["runs"] for e in table["entries"])
+
+
+def test_analysis_skips_set_aside_attempts(tmp_path):
+    suite_dir = write_suite(tmp_path)
+    (suite_dir / "idle_1").rename(suite_dir / "idle_1.failed-sleep")
+    assert len(analyze.load_runs(suite_dir)) == 5
