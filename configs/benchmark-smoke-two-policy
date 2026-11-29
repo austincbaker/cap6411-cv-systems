@@ -1,0 +1,11 @@
+{
+  "benchmark_id": "benchmark-smoke-two-policy",
+  "policies": [
+    "fixed",
+    "gated"
+  ],
+  "sources": [
+    "data/videos/recording_1_thumbs.mov"
+  ],
+  "repeats": 1
+}

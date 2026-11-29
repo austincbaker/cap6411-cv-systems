@@ -129,6 +129,17 @@ median call time each run prints; a run slowed by other load (median above 5 s i
 flagged) should be deleted and rerun. Scoring needs runs that log validated answers
 (`gesture` in `requests.jsonl`).
 
+### Repeated benchmark runner
+
+`experiments/run_benchmarks.py` generates reproducible randomized trial plans and
+optionally executes the planned trials sequentially through the application CLI.
+
+Generate and save a trial plan without executing it:
+
+```bash
+python experiments/run_benchmarks.py --config configs/benchmark-smoke-two-policy.json --seed 6411 --output runs/benchmark-smoke-two-policy/plan.json --execute
+```
+
 ### Energy comparison (MacBook energy suite)
 
 Energy is measured with a separate one-command suite on an Apple M2 MacBook Pro, unplugged:
