@@ -129,6 +129,22 @@ median call time each run prints; a run slowed by other load (median above 5 s i
 flagged) should be deleted and rerun. Scoring needs runs that log validated answers
 (`gesture` in `requests.jsonl`).
 
+### Event scoring (precision, recall, F1, delay)
+
+`experiments/score_events.py` matches each gesture onset to at most one annotated event and
+writes per-run and per-condition precision, recall, F1, response delay and an error list. For an
+energy suite (each run's app files in `app/`; runs set aside as `*.failed-sleep` are skipped):
+
+```bash
+uv run python experiments/score_events.py --suite runs/suite-YYYYMMDD-HHMM \
+    --annotations data/annotations/pilot.csv --out runs/scores-YYYYMMDD
+```
+
+A prediction matches an event of the same label when its frame lies within the event's window
+±1 s (`--tolerance-s`); delay is from the annotated onset to when the answer was available.
+Only events inside the span the run replayed are scored. The full rules are in
+`src/evaluation/matching.py`.
+
 ### Repeated benchmark runner
 
 `experiments/run_benchmarks.py` generates reproducible randomized trial plans and
