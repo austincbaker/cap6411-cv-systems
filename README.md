@@ -113,13 +113,7 @@ labels run about a second off) returned that window's gesture. A false mention i
    ```
 
    This writes `runs/pilot/quality.csv` (one row per run) and prints the totals per
-   policy, which should match the table above. To draw the report's three figures from
-   the pass (the defaults read and overwrite the committed files under `docs/report/`):
-
-   ```bash
-   uv run python scripts/report_figures.py --scores runs/pilot/quality.csv \
-       --export-timeline runs/pilot --timeline runs/pilot/timeline.csv --out runs/pilot/figures
-   ```
+   policy, which should match the table above.
 
    Scoring builds on `scripts/gate_check.py`, which also checks one clip's runs at a time:
 
