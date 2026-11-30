@@ -36,13 +36,13 @@
   `src/contracts/`, `src/gates/`, `src/budget/` (energy-budget controller, items 3a/3c),
   `app/`, `configs/`, `scripts/`, `tests/` and `docs/`.
   Setuptools discovers packages under `src/`; imports are `vlm`, `energy`,
-  `capture`, `contracts`, `gates` and `budget`, not `src.vlm` etc.
+  `capture`, `contracts`, `gates`, `budget` and `evaluation`, not `src.vlm` etc.
   `app/` is not a package under `src/`; run it from the repository root.
   `tests/fixtures/contracts/` holds the item 2d contract fixtures.
   `data/README.md` documents the pilot gestures; `data/annotations/` holds their
   annotations and `data/videos/` is ignored for local raw media.
-  `src/evaluation/` and `experiments/` remain proposed
-  until their items are implemented.
+  `src/evaluation/` is the event matcher and metrics (items 3d/3e), run by
+  `experiments/score_events.py`; `experiments/run_benchmarks.py` is the repeated-trial runner.
 - **Key contracts:** `docs/data-contracts.md` (item `2d`, version `1-draft`
   until James and Shawn sign off) is the authoritative file contract:
   versioned JSONL request, skip and prediction logs, CSV annotations and power
@@ -77,7 +77,9 @@ section pointing at them rather than duplicating them.
   `scripts/jester_replay.py`, `scripts/gate_check.py` and `scripts/gate_sweep.py`
   (`docs/app.md`, "Change gate"). The pilot comparison (fixed 2 s against gated 0.5 s) is
   rerun with `scripts/run_pilot_eval.py` and scored with `scripts/score_pilot_eval.py`
-  (README, "Reproduce the main numbers"); always pass `--interval-s`.
+  (README, "Reproduce the main numbers"); always pass `--interval-s`. Event-level precision,
+  recall, F1 and delay come from `uv run python experiments/score_events.py --suite SUITE_DIR
+  --annotations data/annotations/pilot.csv --out NEW_DIR` (README, "Event scoring").
 - **Build or package:** `uv run python scripts/llama_runtime.py prepare` builds
   the pinned CPU-only server and verifies model downloads; prerequisites and
   artifact locations are documented in the README. Python package installation
