@@ -3,8 +3,8 @@
 \label{sec:future}
 
 \paragraph{Budget-aware controller.}
-The plan included an energy-budget controller (items 3a and 3c) that would admit gate triggers only while the measured energy stayed within an allowance, and an application mode running under it.
-Neither was built.
-The battery source's 30 to 40\,s update interval makes per-call admission impractical, so a controller would need either a finer power source or a model of per-call cost calibrated against longer battery windows.
+\notyet
+The energy-budget controller (items 3a and 3c) is built and ran in the MacBook suites (Sec.~\ref{sec:budget}), but it budgets the VLM's estimated per-call cost, not measured power, and on our clip it bound only at budgets of 5\% of fixed spending or less.
+Showing it under load needs scenes with far more motion, longer runs that amortize its burst allowance, and a live display of the remaining budget; a 30-minute live stability run was not done.
 
-\TODO{Team: other future work, for example held-out grouped evaluation, a one-to-one event matcher, larger or different compact VLMs for false mentions, repeated battery trials, and a learned gate.}
+\TODO{Team: other future work, for example held-out grouped evaluation, longer and more varied clips, larger or different compact VLMs, output-length and prompt-cache ablations, and a learned gate.}

@@ -2,19 +2,20 @@
 \section{Limitations}
 \label{sec:limitations}
 
-\paragraph{False gesture mentions.}
-% Source: docs/report/data/pilot-2026-11-18.csv, rows thumbs_mov_3 and thumbs_mov_5
-% (false_mentions_outside, answers_thumbs_up, answers_peace_sign, outside_calls).
-On two long clips the model often named a gesture that was not there.
-On \texttt{thumbs\_mov\_3} it did so in 91 of 330 calls outside gesture windows under fixed sampling and 52 of 101 under the gated policy; on \texttt{thumbs\_mov\_5}, in 140 of 350 and 49 of 90.
-On \texttt{thumbs\_mov\_5} with fixed sampling it answered \texttt{peace\_sign} 106 times, though the clip contains only thumbs-ups.
-These two clips account for 231 of the 246 fixed false mentions and 101 of the 113 gated ones.
-The scene state cannot easily filter them at our call rates: under fixed sampling calls arrive about 4\,s apart, so requiring two agreeing answers before an onset would add about 4\,s of delay and drop any gesture held for less than two calls.
-We kept SmolVLM2-500M for every result; whether a larger model reduces false mentions at acceptable latency and energy is untested.
+\paragraph{Sample size.}
+\notyet
+Quality and energy come from one 3-minute segment of one clip with one annotated gesture in it, replayed 2 to 4 times per condition on one laptop, and several ablations rest on a few runs.
+All annotated video is one session with one person and a fixed camera (16 events, 14 thumbs-up and 2 peace sign, in 10 clips), with no held-out split.
+False gesture answers outside annotated windows, which longer idle stretches would expose, are not measured by these runs.
+We kept SmolVLM2-500M for every result; whether a larger model is more accurate at acceptable latency and energy is untested.
 
 \paragraph{Gate.}
-The gate settings were chosen on clips that also appear in Table~\ref{tab:pilot}, so the table is not a held-out estimate.
+The gate settings were chosen on the same annotated clips, including \texttt{thumbs\_mov\_1}, so Table~\ref{tab:quality} is not a held-out estimate.
 The gate responds to any localized change that persists, so a person who moves steadily in one region sends calls as readily as one who gestures, and a switch from one gesture to the other in the same place changes few pixels and may not trigger.
 Its persistence count is defined in checks, so its timing depends on the check interval.
 
-\TODO{James and Shawn: data limitations (one session, one person, 16 events, no grouped split, annotation offset of about 1\,s); Mac mini versus team laptop; energy source granularity; scorer is window-based (no one-to-one matcher).}
+\paragraph{Measurement.}
+\notyet
+System power updates about once a minute, so a 3-minute run has about three system samples. The idle floor drifted between 0.20 and 1.29\,W of package power within the report suite, so incremental (above-idle) values are only reliable in the first suite. The annotation onsets run about 1\,s off, and one condition (fixed 1\,s) detected the gesture 1.02\,s before its labelled onset, just outside the tolerance.
+
+\TODO{James and Shawn: anything else on data limitations.}

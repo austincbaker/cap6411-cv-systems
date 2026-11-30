@@ -16,9 +16,7 @@ mkdir -p build && tectonic -X compile main.tex --outdir build   # writes build/m
   architecture and implementation).
 - Orange "Notes for ..." boxes list facts the repository already supports; turn them into
   prose and delete the box. Red `\TODO{}` marks open items.
-- `data/pilot-2026-11-18.csv`: per-run results behind Table 1 (Mac mini functional check),
-  written by `scripts/score_pilot_eval.py` from the 18 Nov runs.
-- `figures/`: the pilot figures (PDF, with PNG previews), drawn from the committed data files by
-  `uv run python scripts/report_figures.py` from the repository root. `data/timeline-thumbs_mov_1.csv`
-  holds the call times behind Figure 3; `--export-timeline RUNS_DIR` rewrites it from a new pass.
+- Results (Sec. 5) are from the M2 MacBook Pro energy suites only: event quality from
+  `experiments/score_events.py --suite`, energy from `scripts/energy_report_section.py` (PR #63).
+  `\notyet` marks text drafted from the repo that is not yet in the team's Google Doc.
 - `main.bib`: citations from arXiv's BibTeX export or official project pages only.
