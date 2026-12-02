@@ -1,45 +1,37 @@
-% Preview build of the CVS final report. Text approved into James's Google Doc
-% ("CV Systems Final Paper") is reproduced as is. Blue text is a proposed change to
-% the Doc that has not been approved yet; sections marked [not yet in the Doc] are
-% drafts. Numbers: docs/paper/numbers.json (scripts/report_numbers.py), the primary
-% suite runs/suite-20261127-2017 and the full-clip scores (experiments/score_events.py).
 \documentclass[10pt,twocolumn,letterpaper]{article}
-\usepackage[margin=0.75in,columnsep=0.3in]{geometry}
-\usepackage{times}
-\usepackage{graphicx,booktabs,amsmath,xcolor,microtype}
-\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
-\usepackage[hidelinks]{hyperref}
-\definecolor{prop}{HTML}{1f5fae}
-\newcommand{\prop}[1]{{\color{prop}#1}}
-\newcommand{\notdoc}{{\normalfont\small\color{gray}\ [not yet in the Doc]}}
-\setlength{\tabcolsep}{4pt}
+\usepackage[final]{cvpr}
+\input{preamble}
+\usepackage{booktabs}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\def\confName{CVPR}
+\def\confYear{2027}
 
-\title{Always on VLM}
-\author{Alejandro, Austin, James, Shawn\\
-{\normalsize CAP 6411 Computer Vision Systems, University of Central Florida}\\
-{\small\color{gray} Preview build of November 30, 2026. Text matches the Doc.}}
-\date{}
+\title{Always on VLM: Calling a Vision-Language Model Only When the Scene Changes}
+
+\author{Alejandro Aparcedo \qquad Austin Baker \qquad Shawn Berkley \qquad James Latimer\\
+University of Central Florida\\
+{\small CAP 6411 Computer Vision Systems}}
 
 \begin{document}
-\twocolumn[{%
 \maketitle
-\vspace{-2.2em}
-\begin{center}
-\includegraphics[width=\textwidth]{../report/figures/teaser/teaser.pdf}
-\captionof{figure}{{The change gate on one 585-second clip, measured on an M2 MacBook Pro running on battery. At each check the gate scores the fraction of changed pixels in the most-changed cell ($s$) and calls SmolVLM2-500M only after $s$ stays at or above 0.3 for 1\,s, so idle frames and brief movements such as the one at 288\,s are skipped. The fixed baseline calls the model every 2\,s and reports a peace sign at 288\,s that was not shown. Both find the clip's two thumbs-ups, and the gate makes 27 calls instead of 293 and draws 0.75\,W of package power instead of 5.00\,W. Baseline answers are from its call nearest each frame.}}
+\begin{strip}
+\centering
+\includegraphics[width=\linewidth]{../report/figures/teaser/teaser.pdf}
+\captionsetup{hypcap=false}
+\captionof{figure}{The change gate on one 585-second clip, measured on an M2 MacBook Pro running on battery. At each check the gate scores the fraction of changed pixels in the most-changed cell ($s$) and calls SmolVLM2-500M only after $s$ stays at or above 0.3 for 1\,s, so idle frames and brief movements such as the one at 288\,s are skipped. The fixed baseline calls the model every 2\,s and reports a peace sign at 288\,s that was not shown. Both find the clip's two thumbs-ups, and the gate makes 27 calls instead of 293 and draws 0.75\,W of package power instead of 5.00\,W. Baseline answers are from its call nearest each frame.}
+\captionsetup{hypcap=true}
 \label{fig:teaser}
-\end{center}
-\vspace{1em}
-}]
+\end{strip}
 
 \begin{abstract}
-{An always-on visual assistant on a battery-powered device must decide not only how cheaply it can run a vision-language model (VLM), but how often to run it. We study this question with a hand-gesture assistant built on SmolVLM2-500M, served locally by llama.cpp on the GPU of an Apple M2 MacBook Pro running on battery. A fixed policy calls the VLM every 2 seconds. A gated policy checks a lightweight change gate every 0.5 seconds and calls the VLM only when the scene changes. Gating lowered package power from 5.02\,W to 0.76\,W (85\%) and whole-laptop power from 9.70\,W to 4.28\,W (56\%), which roughly doubles the estimated battery runtime. Across 94 runs over call intervals, gate settings, image sizes and energy budgets, package power follows the number of calls at 9.3\,J per call ($R^2 = 0.99$). Over six full clips with 12 annotated thumbs-ups, the gate made 85\% fewer calls than fixed sampling, recognized 10 gestures against 9, and produced 117 false detections against 338.}
+{An always-on visual assistant on a battery-powered device must decide not only how cheaply it can run a vision-language model (VLM), but how often to run it. We study this question with a hand-gesture assistant built on SmolVLM2-500M, served locally by llama.cpp on the GPU of an Apple M2 MacBook Pro running on battery. A fixed policy calls the VLM every 2 seconds. A gated policy checks a lightweight change gate every 0.5 seconds and calls the VLM only when the scene changes. Gating lowered package power from 5.02\,W to 0.76\,W (85\%) and whole-laptop power from 9.70\,W to 4.28\,W (56\%), which roughly doubles the modeled battery runtime. Across 94 runs over call intervals, gate settings, image sizes and energy budgets, package power follows the number of calls, at a fitted 9.3\,J per call ($R^2 = 0.99$). Over six full clips with 12 annotated thumbs-ups, the gate made 85\% fewer calls than fixed sampling and recognized 11 gestures against 10, but it also produced 116 false detections (8.6\% precision). The gate's clear gain is energy; reliable recognition still depends on the model.}
 \end{abstract}
 
 \section{Introduction}
-Recent years have seen many advancements in Visual Language Models (VLMs). This has, in turn, led to an increase in research into their application on edge devices. Edge devices, however, introduce challenges that do not arise when models run on conventional server or cloud hardware. Energy consumption, in particular, is a unique problem because edge devices rely on batteries instead of a stationary power source. Therefore, keeping a VLM running for long periods would be infeasible. For tasks such as action recognition, processing every frame of a live video stream would be prohibitively energy-intensive. Furthermore, many of these frames are likely to contain little or no relevant information. A method to limit this waste would save both energy and compute resources on the device.
+Recent years have seen many advancements in Visual Language Models (VLMs). This has, in turn, led to an increase in research into their application on edge devices. Edge devices, however, introduce challenges that do not arise when models run on conventional server or cloud hardware. Energy consumption, in particular, is a unique problem because edge devices rely on batteries instead of a stationary power source. For tasks such as action recognition, processing every frame of a live video stream would be prohibitively energy-intensive. Furthermore, many of these frames are likely to contain little or no relevant information. A method to limit this waste would save both energy and compute resources on the device.
 
-One of the most energy-intensive parts of running VLM is the encoding of images to be passed into the model. One call to SmolVLM2-500M, a 500-million-parameter VLM, takes about 0.8 seconds on the GPU of an M2 MacBook Pro and costs about 9\,J of package energy. At 30 frames per second, the model could keep up with only about one frame in 24. However, the majority of the frames don't contain relevant information and are nearly identical to one another.
+One call to SmolVLM2-500M, a 500-million-parameter VLM, takes about 0.8 seconds on the GPU of an M2 MacBook Pro and costs about 9\,J of package energy. At 30 frames per second, the model could keep up with only about one frame in 24. However, the majority of the frames don't contain relevant information and are nearly identical to one another.
 
 Recent work has tackled different bottlenecks in machine learning edge computing. These methods reduce the cost of each call. An always-on assistant must also decide whether a call is needed at all, and we must measure any savings rather than assume them.
 
@@ -47,24 +39,49 @@ We ask whether runtime scheduling can reduce the energy of an always-on, on-devi
 
 Our contributions are:
 \begin{itemize}\setlength\itemsep{0pt}
-\item a persistent local inference setup on the laptop's GPU with a pinned model and runtime;
+\item a change gate that decides when an always-on assistant calls an on-device VLM, with a validated answer format and a scene state that turns answers into gesture events;
 \item a method for measuring package and whole-laptop power on an Apple-silicon laptop running on battery, with an idle baseline and interleaved repeats;
-\item a change gate, a validated answer format and a shared rule for turning model answers into gesture events;
-\item versioned file formats and validators that let evaluation be developed independently of the running model;
-\item a pilot gesture dataset with written event rules and session-based splits.
+\item an evaluation over 94 runs and six full clips, which shows that power follows the number of calls at about 9\,J per call and that the gate cuts package power by 85\% while recognizing 11 of 12 gestures against 10 for fixed sampling;
+\item a dataset of long webcam recordings with annotated gesture events.
 \end{itemize}
 
-\section{Related Works}
-Large language models (LLMs) have also been extended to vision: vision-language models (VLMs) connect an image encoder to a language model so that it can answer questions about images~\cite{alayrac2022flamingo,liu2023llava}. As these models have become smaller and more efficient, recent work has begun running them directly on edge devices such as phones and laptops~\cite{marafioti2025smolvlm}. Oftentimes, research focuses on solving some of the restraints associated with running models on edge devices, including speed, memory constraints, and working with the unique hardware of a mobile device versus a machine with a standard GPU and CPU.
+\section{Related Work}
+\paragraph{Vision-language models on the edge.}
+Large language models (LLMs) have been extended to vision: vision-language models (VLMs) connect an image encoder to a language model so that it can answer questions about images~\cite{alayrac2022flamingo,liu2023llava}. As these models have become smaller and more efficient, recent work has begun running them directly on edge devices such as phones and laptops~\cite{marafioti2025smolvlm}. Much of this work addresses the constraints of edge devices, including speed, memory, and hardware that differs from a machine with a standard GPU and CPU.
 
-Device makers are also pursuing on-device VLMs; FastVLM~\cite{vasu2025fastvlm}, from Apple, specifically tackles speed in order to allow devices to give timely responses. VLMs give more accurate responses when the resolution of the image is higher. However, higher resolutions also cause a significant slowdown. To solve this, the authors of the paper created FastViTHD. This hybrid vision encoder changes the input size of the images, which requires no extra tokens to compute, reducing time-to-first-token by 3.2$\times$ in the LLaVA-1.5 setting with similar accuracy. As image processing time is one of the main drawbacks in edge devices with machine learning, this innovation proved immediately significant. However, FastVLM does not address the problem of deciding which frames should and shouldn't be processed.
+Device makers are also pursuing on-device VLMs. FastVLM~\cite{vasu2025fastvlm}, from Apple, targets speed so that devices can respond in time. VLMs give more accurate responses at higher image resolution, but higher resolution also slows them down. FastVLM's hybrid vision encoder, FastViTHD, produces fewer tokens for high-resolution images and reduces time-to-first-token by 3.2$\times$ in the LLaVA-1.5 setting with similar accuracy. FastVLM does not address which frames should be processed. MobileVLM~\cite{chu2023mobilevlm} pairs language models of 1.4B and 2.7B parameters with an efficient vision--language projector, reaching 21.5 tokens per second on a Snapdragon 888 phone CPU while performing on par with much larger models. Like FastVLM, it measures the speed of a single request and assumes that each image it receives should be processed. SmolVLM~\cite{marafioti2025smolvlm} redesigns small VLMs as a whole, choosing the architecture, tokenization and training data for efficiency. Its 256M-parameter model uses less than 1\,GB of GPU memory yet outperforms Idefics-80B, a model about 300 times larger. Our system uses SmolVLM2-500M.
 
-MobileVLM~\cite{chu2023mobilevlm} pairs small language models of 1.4B and 2.7B parameters with an efficient vision--language projector, reaching 21.5 tokens per second on a Snapdragon 888 phone CPU while performing on par with much larger models. Having been written before FastVLM and SmolVLM, MobileVLM serves as an early example of the feasibility of running VLMs on smartphones. Like those later models, however, it evaluates the speed of a single request, measured in tokens per second, and assumes that each image it receives should be processed. It does not consider how often a continuously running system should call the model, or how much battery energy such a system uses over time, which is the question this work addresses.
+\paragraph{Frame filtering for video analytics.}
+Video analytics systems have long skipped frames that are unlikely to change the answer. Glimpse~\cite{chen2015glimpse} sends a frame from a phone to a server only when a pixel-level difference detector reports a change. NoScope~\cite{kang2017noscope} places difference detectors and small specialized models in front of an expensive detector. Reducto~\cite{li2020reducto} runs the difference detector on the camera and tunes its feature and threshold to the query, and FrameHopper~\cite{arefeen2022framehopper} learns how many frames to skip. Our gate follows the same idea for a VLM on a battery-powered laptop, and we measure the energy it saves.
 
-Whereas the previous two papers each target one part of the pipeline, SmolVLM redesigns small VLMs as a whole. Its authors argue that earlier small models copied large-model designs, including splitting images into many tokens, which wastes memory, so they choose the architecture, tokenization, and training data with efficiency in mind. Their 256M-parameter model uses less than 1\,GB of GPU memory yet outperforms Idefics-80B, a model about 300 times larger. Our system uses SmolVLM2-500M.
+\paragraph{Streaming video LLMs.}
+Streaming video LLMs face a related question of when to respond. VideoLLM-online~\cite{chen2024videollmonline} trains a model to decide at each frame of a live stream whether to speak, and Dispider~\cite{qian2025dispider} separates perception, decision and reaction so that the model responds while it keeps watching. These systems still pass every sampled frame through the vision encoder. Our gate decides before the model sees the frame.
 
-\section{Methods}
-For this project, it was necessary to use a dataset containing long-form videos with idle footage. Given one of the primary goals was energy measurement, the only way to accurately measure the power usage of a VLM on an edge device would be by using videos with the length requirement met, so we could run the models for long periods of time and gather measurements as it runs. Idle footage, on the other hand, served the purpose of allowing us to record the differences in energy consumption when a gesture is present and when one is not. However, most VLM datasets are not suited for the task at hand or for running VLMs long term. Most gesture recognition datasets don't contain long-form videos, especially ones with large amounts of idle footage. To solve this, we created our own dataset. The videos in the dataset are comprised of one of our team members performing two different gestures: a peace sign and a thumbs-up. The videos were also divided based on length. The shorter videos were around 30 seconds long each, for the express purpose of testing the project during the initial stages of development. We used them to ensure we could pass in footage properly and ensure the model's inferences were accurate. The long-form videos, which were between 9 and 29 minutes long (117 minutes in all), were used to collect the actual diagnostics on the model's energy usage.
+\section{Method}
+\subsection{Dataset}
+Energy has to be measured over long runs, and most gesture recognition datasets do not contain long recordings with long stretches of idle footage. We therefore recorded our own dataset (Table~\ref{tab:dataset}). One team member sits in front of a laptop camera and occasionally shows a thumbs-up or a peace sign. Six short clips of 9 to 30 seconds, including a control clip with no gesture, were used during development to check that footage was passed correctly and that the model's answers were accurate. Six long clips, between 9 and 29 minutes long (117 minutes in all), contain 12 annotated thumbs-ups and long idle stretches and are used for all results. Each event is annotated with its label, onset and end time. The first thumbs-up of thumbs\_mov\_2 is annotated at 207--213\,s, after a correction of its original 147\,s onset, and all results use the corrected annotations and the current version of every clip. All clips are 1280$\times$720.
+
+\begin{table}[t]
+\centering\small
+\caption{Dataset. The long clips are used for all results; the short clips were used during development.}
+\label{tab:dataset}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrl}
+\toprule
+Clip & Length & Frame rate & Annotated events\\
+\midrule
+thumbs\_mov\_1 & 9.8 min & 29 fps & 2 thumbs-up\\
+thumbs\_mov\_2 & 8.8 min & 23 fps & 2 thumbs-up\\
+thumbs\_mov\_3 & 22.4 min & 29 fps & 2 thumbs-up\\
+thumbs\_mov\_4 & 24.2 min & 29 fps & 2 thumbs-up\\
+thumbs\_mov\_5 & 23.5 min & 29 fps & 2 thumbs-up\\
+thumbs\_mov\_6 & 28.6 min & 29 fps & 2 thumbs-up\\
+\midrule
+Long clips & 117 min & & 12 thumbs-up\\
+Short clips (6) & 9--30 s & 30 fps & 4 gestures, 1 control\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{System overview}
 The assistant watches one camera and reports when a person starts or stops showing a thumbs-up or a peace sign. A capture thread keeps only the newest frame, a scheduler decides at regular checks whether that frame goes to the vision-language model (VLM), the model's answer is constrained to a fixed format and validated, and a scene state turns the stream of validated answers into gesture events. The fixed-interval baseline and the gated policy share every stage except the gate, so any difference between them comes from which frames are sent.
@@ -91,17 +108,14 @@ The suite also recorded the number of VLM requests, median and 90th-percentile i
 \subsection{Report suite}
 The report suite runs on the same laptop, also on battery. Each run plays the first 3 minutes of the clip thumbs\_mov\_1 in real time, with a 60-second pause between runs. The conditions are interleaved, so slow changes in battery level or temperature affect all of them alike. The suite varies the fixed interval (1, 2, 4 and 8\,s), the gate's check interval (0.25, 0.5 and 1\,s) and threshold (0.3, 0.2 and 0.1), and the input image size (longer side at most 512, 384 or 256\,px). It also tests a budget controller, which admits each call at full size, admits it at a reduced size, or defers it so that estimated inference energy stays within an allowance of 1\%, 2\% or 5\% of what fixed 2-second sampling spends. Each condition has four or five runs, and the whole clip was also run once under each policy.
 
-Idle power varied between runs, from 0.20 to 1.29\,W, so we compare absolute package power and estimate the cost of a call by regressing package power on call rate, which lets the intercept absorb the baseline. Battery runtime is estimated as the battery's 50.4\,Wh full-charge capacity divided by mean system power.
+Idle power varied between runs, from 0.20 to 1.29\,W, so we compare absolute package power and estimate the cost of a call by regressing package power on call rate, which lets the intercept absorb the baseline. Package power, system power, call counts, latency and memory are measured. Energy per call, battery runtime and the budget controller's energy figures are modeled from those measurements, and we mark them as modeled in the text and tables. Battery runtime is modeled as the battery's 50.4\,Wh full-charge capacity divided by mean system power.
 
 \subsection{Full-clip evaluation}\label{sec:fullclips}
 To compare recognition quality, we ran each of the six long clips in full, once under each policy, which covers 117 minutes of footage and 12 annotated thumbs-ups. Each predicted onset is matched to at most one annotated event of the same label when its frame falls within the event's window $\pm$1\,s. Unmatched onsets count as false detections, and delay runs from the annotated onset to when the answer became available.
 
-\section{Results}
-On the M2 MacBook, gating cut average package power from 5.02 $\pm$ 0.02\,W with fixed 2\,s sampling to 0.76 $\pm$ 0.05\,W, an 85\% reduction (n = 3 runs each). Whole-laptop system power fell from 9.70 $\pm$ 1.03\,W to 4.28 $\pm$ 0.14\,W, a 56\% reduction, against an idle floor of 3.78\,W. Gating made 167 $\pm$ 12 calls per hour against 1,800. The first three minutes of the clip, which each run used, contain one annotated thumbs-up, and both policies named it. Each call cost about 9\,J of package energy above idle (9.3\,J fixed, 8.8\,J gated), so power scales with how often the model is called. Package power fell from 9.77\,W at a 1\,s interval to 5.01, 2.66 and 1.46\,W at 2, 4 and 8\,s ($n = 5$ runs each), while median latency stayed near 0.8\,s.
-
 \begin{table*}[t]
 \centering\small
-\caption{Primary comparison (M2 MacBook Pro on battery, $n = 3$ interleaved repeats per policy, mean $\pm$ SD). $\Delta$ is gated minus fixed. Rows marked $\dagger$ are derived: power above idle subtracts the idle pipeline of the same suite (0.35\,W package), and runtime divides 50.4\,Wh by mean system power.}
+\caption{Primary comparison (M2 MacBook Pro on battery, $n = 3$ interleaved repeats per policy, mean $\pm$ SD). $\Delta$ is gated minus fixed. Rows marked $\dagger$ are modeled from the measured rows: power above idle subtracts the idle pipeline of the same suite (0.35\,W package), and runtime divides 50.4\,Wh by mean system power.}
 \label{tab:primary}
 \begin{tabular}{lrrrr}
 \toprule
@@ -117,28 +131,19 @@ Estimated runtime on 50.4 Wh (h)$^\dagger$ & 5.2 & 11.8 & +6.6 & +127\\
 \end{tabular}
 \end{table*}
 
+\section{Results}
+On the M2 MacBook, gating cut average package power from 5.02 $\pm$ 0.02\,W with fixed 2\,s sampling to 0.76 $\pm$ 0.05\,W, an 85\% reduction (n = 3 runs each). Whole-laptop system power fell from 9.70 $\pm$ 1.03\,W to 4.28 $\pm$ 0.14\,W, a 56\% reduction, against an idle floor of 3.78\,W. Gating made 167 $\pm$ 12 calls per hour against 1,800. The first three minutes of the clip, which each run used, contain one annotated thumbs-up, and both policies named it.
+
+
+
 \subsection{Primary comparison}
-{The gate removed 4.26\,W of package power, 91\% of what the fixed policy drew above idle, and 5.42\,W of whole-laptop power, which raises the estimated runtime on a 50.4\,Wh battery from 5.2 to 11.8 hours (Table~\ref{tab:primary}). The energy of a single call barely changed, so the saving comes from the call rate, which fell by 91\%. With five runs per policy, the report suite gives the same result, 0.69 $\pm$ 0.05\,W for the gate against 5.01 $\pm$ 0.14\,W for fixed 2\,s sampling (86\% lower). Each call raises package power for about a second, and between calls the chip returns close to idle, so under the gate power stays low except when the scene changes and the gate calls the model (Figure~\ref{fig:teaser}).}
-
-\subsection{Power follows the number of calls}
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{../report/figures/fit/fit.pdf}
-\caption{{Package power against call rate for every full-size condition of the report suite (mean $\pm$ SD, 4 or 5 runs each). The dashed line is the fit over the 50 full-size runs. The gate sits at the low end of the same line as the fixed policies.}}
-\label{fig:fit}
-\end{figure}
-
-{Across the 50 full-size runs of the fixed, gated and idle conditions, a linear fit of package power on call rate gives 9.3 $\pm$ 0.1\,J per call with an intercept of 0.39\,W ($R^2 = 0.992$; Figure~\ref{fig:fit}, Table~\ref{tab:sweep}). Every condition lies close to this line, so the power of the assistant is set almost entirely by how many calls it makes, and the gate saves power by making fewer of them. The per-call cost agrees with the 9.3\,J and 8.8\,J measured above idle in the primary suite.}
-
-{The default gate checks the camera every 0.5\,s, 16 times as often as the fixed 8-second policy, yet it drew 53\% less package power (0.69 against 1.46\,W), because most checks end without a call. Against fixed intervals of 4, 2 and 1\,s, the reduction is 74\%, 86\% and 93\%. Lowering the threshold makes the gate more sensitive and moves it up the same line, to 436 calls per hour at 0.2 and 792 at 0.1. Checking every 0.25\,s raised the call rate to 272 per hour. Checking every 1\,s made about the same number of calls as every 0.5\,s (180 against 176 per hour), and its higher mean power, 0.95 $\pm$ 0.35\,W, lies within the spread of its own runs.}
-
-{The call rate also sets memory use. Peak server memory rose from 873\,MB at idle and 982\,MB for the default gate to 1,445\,MB at a fixed 4\,s and 2,867\,MB at a fixed 1\,s. Latency did not depend on the policy. The median was 0.81 to 0.83\,s and the 90th percentile 0.82 to 0.88\,s in every full-size condition, because calls never overlap. Every full-size run named the one gesture in its three minutes. The policies differ sharply in calls that could not have found a gesture. The fixed 1-second policy made 173 of its 180 calls per run outside the gesture window, against 6.2 of 8.8 for the default gate.}
+{The gate removed 4.26\,W of package power, 91\% of what the fixed policy drew above idle, and 5.42\,W of whole-laptop power, which raises the modeled runtime on a 50.4\,Wh battery from 5.2 to 11.8 hours (Table~\ref{tab:primary}). Each call cost a modeled 9\,J of package energy above idle under both policies (9.3\,J fixed, 8.8\,J gated), so the saving comes from the call rate, which fell by 91\%. With five runs per policy, the report suite gives the same result, 0.69 $\pm$ 0.05\,W for the gate against 5.01 $\pm$ 0.14\,W for fixed 2\,s sampling (86\% lower). Each call raises package power for about a second, and between calls the chip returns close to idle, so under the gate power stays low except when the scene changes and the gate calls the model (Figure~\ref{fig:teaser}).}
 
 \begin{table*}[t]
 \centering\small
 \caption{{Interval and gate sweep, report suite (M2 MacBook Pro on battery, 3-minute runs, mean $\pm$ SD over $n$ runs). Package power is absolute because idle power varied between runs. $\Delta$ is the default gate minus each row. Outside and total calls are per run.}}
 \label{tab:sweep}
-\footnotesize\setlength{\tabcolsep}{3.5pt}\begin{tabular}{lrrrrrrr}
+\footnotesize\setlength{\tabcolsep}{2.6pt}\begin{tabular}{lrrrrrrr}
 \toprule
 Condition & $n$ & Calls/h & Package (W) & $\Delta$ W (\%) & Latency med / p90 (s) & Peak mem. (MB) & Outside / total\\
 \midrule
@@ -158,14 +163,27 @@ Idle (no assistant) & 5 & 0 & 0.59 $\pm$ 0.44 & -- & -- & 873 & --\\
 \end{tabular}
 \end{table*}
 
-\subsection{Smaller images make each call cheaper}
-{Under the fixed 2-second policy, downscaling the input so that its longer side is at most 512, 384 or 256\,px lowered package power from 5.01\,W to between 3.40 and 3.70\,W, and a fit over the 33 downscaled and idle runs gives 6.2 $\pm$ 0.2\,J per call, about a third less than at full size (Table~\ref{tab:size}). Median latency fell from 0.82\,s to 0.51--0.52\,s and peak memory from 1,942\,MB to about 1,550\,MB. The three reduced sizes are indistinguishable within their spread. Under the gate, which makes only about 9 calls per run, the gated rows (0.54 to 0.73\,W) stay within the run-to-run variation of full size. The two savings combine. At 384\,px the gate drew 85\% less package power than the fixed policy at the same size.}
+\subsection{Power follows the number of calls}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../report/figures/fit/fit.pdf}
+\caption{{Package power against call rate for every full-size condition of the report suite (mean $\pm$ SD, 4 or 5 runs each). The dashed line is the fit over the 50 full-size runs. The gate sits at the low end of the same line as the fixed policies.}}
+\label{fig:fit}
+\end{figure}
 
-\begin{table}[t]
+{Package power fell from 9.77\,W at a 1\,s interval to 5.01, 2.66 and 1.46\,W at 2, 4 and 8\,s ($n = 5$ runs each), while median latency stayed near 0.8\,s. Across the 50 full-size runs of the fixed, gated and idle conditions, a linear fit of package power on call rate gives 9.3 $\pm$ 0.1\,J per call with an intercept of 0.39\,W ($R^2 = 0.992$; Figure~\ref{fig:fit}, Table~\ref{tab:sweep}). Every condition lies close to this line, so the power of the assistant is set almost entirely by how many calls it makes, and the gate saves power by making fewer of them. The per-call cost agrees with the 9.3\,J and 8.8\,J measured above idle in the primary suite.}
+
+{The default gate checks the camera every 0.5\,s, 16 times as often as the fixed 8-second policy, yet it drew 53\% less package power (0.69 against 1.46\,W), because most checks end without a call. Against fixed intervals of 4, 2 and 1\,s, the reduction is 74\%, 86\% and 93\%. Lowering the threshold makes the gate more sensitive and moves it up the same line, to 436 calls per hour at 0.2 and 792 at 0.1. Checking every 0.25\,s raised the call rate to 272 per hour. Checking every 1\,s made about the same number of calls as every 0.5\,s (180 against 176 per hour), and its higher mean power, 0.95 $\pm$ 0.35\,W, lies within the spread of its own runs.}
+
+{The call rate also sets memory use. Peak server memory rose from 873\,MB at idle and 982\,MB for the default gate to 1,445\,MB at a fixed 4\,s and 2,867\,MB at a fixed 1\,s. Latency did not depend on the policy. The median was 0.81 to 0.83\,s and the 90th percentile 0.82 to 0.88\,s in every full-size condition, because calls never overlap. Every full-size run named the one gesture in its three minutes. The policies differ sharply in calls that could not have found a gesture. The fixed 1-second policy made 173 of its 180 calls per run outside the gesture window, against 6.2 of 8.8 for the default gate.}
+
+
+
+\begin{table}[!t]
 \centering\small
 \caption{{Input image size, report suite (mean $\pm$ SD; $n$ is fixed / gated runs). $\Delta$ is gated minus fixed at the same size.}}
 \label{tab:size}
-\setlength{\tabcolsep}{3pt}\begin{tabular}{lrrrr}
+\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lrrrr}
 \toprule
 Max side & $n$ & Fixed 2 s (W) & Gated 0.5 s (W) & $\Delta$ (\%)\\
 \midrule
@@ -177,22 +195,24 @@ Full & 5 / 5 & 5.01 $\pm$ 0.14 & 0.69 $\pm$ 0.05 & $-$86\\
 \end{tabular}
 \end{table}
 
-\subsection{Budget controller}
-{At allowances of 1\%, 2\% and 5\% of the fixed 2-second spend, the budget controller held the call rate far below the fixed policy, to 60, 85 and 120 calls per hour, and deferred most checks (Table~\ref{tab:budget}). It overspent its allowance. Its own estimate of its spend was 2.9, 2.0 and 1.2 times the allowance, and an independent estimate that prices each admitted call with the fitted costs (9.3\,J at full size, 6.2\,J reduced) agrees with the controller's estimate to within 8\%. The overspend is largest at the smallest allowance because a 3-minute run gives very little to spend. At 1\% the allowance for the whole run is about 8\,J, less than one full-size call, yet the controller admitted three calls. The gesture was named in 4 of 5 runs at 1\%, 3 of 4 at 2\% and all 5 at 5\%.}
+\subsection{Smaller images make each call cheaper}
+{Under the fixed 2-second policy, downscaling the input so that its longer side is at most 512, 384 or 256\,px lowered package power from 5.01\,W to between 3.40 and 3.70\,W, and a fit over the 33 downscaled and idle runs gives 6.2 $\pm$ 0.2\,J per call, about a third less than at full size (Table~\ref{tab:size}). Median latency fell from 0.82\,s to 0.51--0.52\,s and peak memory from 1,942\,MB to about 1,550\,MB. The three reduced sizes are indistinguishable within their spread. Under the gate, which makes only about 9 calls per run, the gated rows (0.54 to 0.73\,W) stay within the run-to-run variation of full size. The two savings combine. At 384\,px the gate drew 85\% less package power than the fixed policy at the same size.}
 
-\begin{table}[t]
+
+
+\begin{table}[!t]
 \centering\small
-\caption{{Budget controller (report suite, mean over $n$ runs). Energy is inference energy in Wh per hour. ``Fitted'' prices admitted calls at 9.3\,J (full) and 6.2\,J (reduced).}}
+\caption{{Budget controller (report suite, mean over $n$ runs). Energy is inference energy in Wh per hour. Rows marked $\dagger$ are modeled; ``Fitted'' prices admitted calls at 9.3\,J (full) and 6.2\,J (reduced). The other rows are measured.}}
 \label{tab:budget}
-\begin{tabular}{lrrr}
+\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lrrr}
 \toprule
 Allowance (\% of fixed 2 s) & 1\% & 2\% & 5\%\\
 \midrule
 $n$ & 5 & 4 & 5\\
-Allowance (Wh/h) & 0.044 & 0.088 & 0.227\\
-Controller estimate (Wh/h) & 0.128 & 0.179 & 0.266\\
-Fitted estimate (Wh/h) & 0.138 & 0.194 & 0.276\\
-Estimate / allowance & 2.9$\times$ & 2.0$\times$ & 1.2$\times$\\
+Allowance (Wh/h)$^\dagger$ & 0.044 & 0.088 & 0.227\\
+Controller estimate (Wh/h)$^\dagger$ & 0.128 & 0.179 & 0.266\\
+Fitted estimate (Wh/h)$^\dagger$ & 0.138 & 0.194 & 0.276\\
+Estimate / allowance$^\dagger$ & 2.9$\times$ & 2.0$\times$ & 1.2$\times$\\
 Calls per hour & 60 & 85 $\pm$ 10 & 120\\
 Admitted full / reduced per run & 2 / 1 & 2.8 / 1.5 & 4 / 2\\
 Deferred checks per run & 133 & 125 & 67\\
@@ -201,30 +221,37 @@ Runs that named the gesture & 4 of 5 & 3 of 4 & 5 of 5\\
 \end{tabular}
 \end{table}
 
-\subsection{Full clips}
-{Over 117 minutes of footage the gate made 525 calls against 3,519 for fixed 2-second sampling (85\% fewer; Table~\ref{tab:fullclips}). It recognized 10 of the 12 annotated thumbs-ups against 9, with recall 0.83 against 0.75. Both policies missed the first gesture of thumbs\_mov\_2 and the second of thumbs\_mov\_6, and fixed sampling also missed the first of thumbs\_mov\_5. Both produced many false detections, 117 for the gate and 338 for fixed sampling, so precision was low for both (7.8\% against 2.6\%). Per call, the gate's false-detection rate was higher (22\% against 10\%), so it produced fewer false detections because it made fewer calls. The median delay from the annotated onset to the answer was 1.43\,s for the gate and 1.85\,s for fixed sampling. On battery, the whole of thumbs\_mov\_1 cost 0.75\,W of package power under the gate against 5.00\,W under fixed sampling, with 27 calls against 293, and both policies reported both of its thumbs-ups (Figure~\ref{fig:teaser}).}
+\subsection{Budget controller}
+{At allowances of 1\%, 2\% and 5\% of the fixed 2-second spend, the budget controller held the call rate far below the fixed policy, to 60, 85 and 120 calls per hour, and deferred most checks (Table~\ref{tab:budget}). It overspent its allowance. Its own modeled spend was 2.9, 2.0 and 1.2 times the allowance, and an independent model that prices each admitted call with the fitted costs (9.3\,J at full size, 6.2\,J reduced) agrees with the controller's to within 8\%. The overspend comes from the controller's starting credit. Each run starts with credit for two full-size calls, about 17\,J, which is more than the whole 1\% allowance for a 3-minute run (7.7\,J) and about equal to the 2\% allowance (15.4\,J). The controller's spend matched the allowance plus this credit, 22.5 against 24.8\,J at 1\% and 30.6 against 32.6\,J at 2\%. Idle-power drift plays a smaller part. The controller's cost table, measured against the drifting idle runs, prices a call at 8.9\,J against 9.3\,J from the fit, which accounts for most of the gap between the two models. The gesture was named in 4 of 5 runs at 1\%, 3 of 4 at 2\% and all 5 at 5\%.}
 
-\begin{table}[t]
+
+
+\begin{table}[!t]
 \centering\small
 \caption{{Full-clip recognition, one run per policy per clip. Recognized is matched onsets of the annotated thumbs-ups; false is unmatched onsets.}}
 \label{tab:fullclips}
-\setlength{\tabcolsep}{2.6pt}\begin{tabular}{lrrrrrr}
+\footnotesize\setlength{\tabcolsep}{2.6pt}\begin{tabular}{lrrrrrr}
 \toprule
 & \multicolumn{3}{c}{Fixed 2 s} & \multicolumn{3}{c}{Gated 0.5 s}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Clip & Calls & Recog. & False & Calls & Recog. & False\\
 \midrule
 thumbs\_mov\_1 & 293 & 2/2 & 1 & 27 & 2/2 & 1\\
-thumbs\_mov\_2 & 265 & 1/2 & 9 & 35 & 1/2 & 5\\
+thumbs\_mov\_2 & 265 & 2/2 & 8 & 35 & 2/2 & 4\\
 thumbs\_mov\_3 & 672 & 2/2 & 102 & 136 & 2/2 & 39\\
 thumbs\_mov\_4 & 725 & 2/2 & 5 & 46 & 2/2 & 4\\
 thumbs\_mov\_5 & 705 & 1/2 & 113 & 113 & 2/2 & 34\\
 thumbs\_mov\_6 & 859 & 1/2 & 108 & 168 & 1/2 & 34\\
 \midrule
-All (117 min) & 3,519 & 9/12 & 338 & 525 & 10/12 & 117\\
+All (117 min) & 3,519 & 10/12 & 337 & 525 & 11/12 & 116\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Full clips}
+{Over 117 minutes of footage the gate made 525 calls against 3,519 for fixed 2-second sampling (85\% fewer; Table~\ref{tab:fullclips}). It recognized 11 of the 12 annotated thumbs-ups against 10, with recall 0.92 against 0.83. Both policies missed the second gesture of thumbs\_mov\_6, and fixed sampling also missed the first of thumbs\_mov\_5. Both produced many false detections, 116 for the gate and 337 for fixed sampling, so precision was low for both (8.6\% against 2.9\%). Per call, the gate's false-detection rate was higher (22\% against 10\%), so it produced fewer false detections because it made fewer calls. The median delay from the annotated onset to the answer was 1.41\,s for the gate and 1.85\,s for fixed sampling. On battery, the whole of thumbs\_mov\_1 cost 0.75\,W of package power under the gate against 5.00\,W under fixed sampling, with 27 calls against 293, and both policies reported both of its thumbs-ups (Figure~\ref{fig:teaser}).}
+
+
 
 \section{Limitations}
 \begin{itemize}\setlength\itemsep{0pt}
@@ -237,15 +264,14 @@ All (117 min) & 3,519 & 9/12 & 338 & 525 & 10/12 & 117\\
 \end{itemize}
 
 \section{Conclusion}
-{For an always-on assistant on a battery, deciding when to call the model matters as much as making each call cheap. On an M2 MacBook Pro running on battery, each SmolVLM2-500M call cost about 9\,J regardless of policy, so power scaled with the number of calls. A simple change gate cut package power by 85\% and whole-laptop power by 56\% compared with calling the model every 2 seconds, roughly doubling the estimated battery runtime, while still checking the camera every half second. On six full clips it made 85\% fewer calls, recognized 10 of 12 gestures against 9, and produced a third as many false detections. Downscaling the input cut the cost of each call by about a third and its latency by about 40\%. A budget controller limited calls but exceeded short allowances, which points to the need for a minimum spending window. The next steps are a live webcam, more people and settings, and a model or prompt that names fewer gestures that are not there.}
+{For an always-on assistant on a battery, deciding when to call the model matters as much as making each call cheap. On an M2 MacBook Pro running on battery, each SmolVLM2-500M call cost a modeled 9\,J regardless of policy, so power scaled with the number of calls. A simple change gate cut package power by 85\% and whole-laptop power by 56\% compared with calling the model every 2 seconds, roughly doubling the modeled battery runtime, while still checking the camera every half second. On six full clips it made 85\% fewer calls and recognized 11 of 12 thumbs-ups against 10, but it also produced 116 false detections, a precision of 8.6\%. The gate's main success is reducing energy, not reliable recognition. Downscaling the input cut the cost of each call by about a third and its latency by about 40\%. A budget controller limited calls but exceeded short allowances because it starts each run with credit for two calls, so its starting credit should scale with the allowance. The next steps are a live webcam, more people and settings, and a model or prompt that names fewer gestures that are not there.}
 
-{\small
-\begin{thebibliography}{9}
-\bibitem{alayrac2022flamingo} J.-B. Alayrac \emph{et al.}, ``Flamingo: A visual language model for few-shot learning,'' arXiv:2204.14198, 2022.
-\bibitem{liu2023llava} H. Liu, C. Li, Q. Wu, and Y. J. Lee, ``Visual instruction tuning,'' arXiv:2304.08485, 2023.
-\bibitem{marafioti2025smolvlm} A. Marafioti \emph{et al.}, ``SmolVLM: Redefining small and efficient multimodal models,'' arXiv:2504.05299, 2025.
-\bibitem{vasu2025fastvlm} P. K. A. Vasu \emph{et al.}, ``FastVLM: Efficient vision encoding for vision language models,'' in \emph{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, 2025.
-\bibitem{chu2023mobilevlm} X. Chu \emph{et al.}, ``MobileVLM: A fast, strong and open vision language assistant for mobile devices,'' arXiv:2312.16886, 2023.
-\end{thebibliography}
+\section*{Code and contributions}
+Code, configurations and analysis scripts are available at \url{https://github.com/austincbaker/cap6411-cv-systems}. Alejandro Aparcedo built the change gate, scheduler, answer format and scene state, ran the energy experiments on the MacBook, and wrote the analysis and figures. Austin Baker set up the project plan, continuous integration, the persistent VLM client and the first energy telemetry. Shawn Berkley built the repeated-trial benchmark runner and its tests and drafted the measurement methodology. James Latimer recorded and annotated the dataset and drafted the introduction and related work.
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
 }
 \end{document}
