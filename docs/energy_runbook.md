@@ -168,8 +168,8 @@ runs use the placeholder table in `configs/budget_costs.json`, and `suite_run.js
 `costs_placeholder: true` and why. Those runs are functional checks, not results.
 
 **Budgets.** `fractions_of_fixed` (default 0.5, 0.25, 0.1) are fractions of the calibrated
-fixed 2 s spend (full-size joules per call ÷ 2 s). They bracket the gated policy, which made
-about a fifth of the fixed policy's calls in the Mac mini pilot. For fixed values, list them in
+fixed 2 s spend (full-size joules per call ÷ 2 s). They bracket the gated policy, which makes
+about a tenth of the fixed policy's calls. For fixed values, list them in
 `budget_wh_per_hour` instead (or as well); each becomes a `budget_wh<value>` run.
 
 On a tight budget, a tick where the gate fires but the bucket is short is logged as
@@ -234,7 +234,7 @@ level: it records the battery level, turns Wi-Fi (`networksetup`) and Bluetooth 
 True Tone is left as it is), runs 3-minute replays, and on exit, error or signal turns Wi-Fi
 and Bluetooth back on and restores the brightness. It then analyses the suites (default and
 `--domain package` / `--domain system`), writes `docs/report/5.2-energy-results.md` with
-`scripts/energy_report_section.py`, and opens a draft PR. Start it detached:
+`scripts/energy_report_section.py`. It never commits or pushes. Start it detached:
 
 ```bash
 python3 -c 'import os,sys; os.setsid(); os.execvp("bash", ["bash"] + sys.argv[1:])' \

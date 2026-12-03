@@ -5,7 +5,7 @@
 **GitHub blocked by:** [1a (#1)](https://github.com/austincbaker/cap6411-cv-systems/issues/1), [1e (#5)](https://github.com/austincbaker/cap6411-cv-systems/issues/5)
 
 **Phase**: 2 — Deliver a gated application and evaluation contracts
-**Status**: 🟢 Done (answer format proposed by Alejandro for Austin and James's review; pilot quality is a Mac mini functional check)
+**Status**: 🟢 Done (answer format proposed by Alejandro for Austin and James's review; quality is scored on the full clips in the report)
 **Plan refs**: [Master plan](../plan.md#phase-2--deliver-a-gated-application-and-evaluation-contracts-week-2); D01, D03, D06, D07; R05
 **Depends on**: [1a](../phase-1-live-inference-and-measurement/1a-local-vlm-inference.md), [1e](../phase-1-live-inference-and-measurement/1e-event-definitions-and-pilot-data.md)
 **Blocks**: [2b](../phase-2-gated-application-and-contracts/2b-latest-frame-and-scene-state.md), [2d](../phase-2-gated-application-and-contracts/2d-evaluation-contracts-and-fixtures.md), [3b](../phase-3-budget-control-and-evaluation-tools/3b-inference-cost-ablations.md)

@@ -27,9 +27,9 @@
   frame, compared against fixed-interval sampling on measured energy, event
   quality and response delay.
 - **Stack:** Python application and evaluation tools; a persistent local
-  `llama-server` (llama.cpp) running a compact SmolVLM-family model, CPU-first.
-  The experiment platform is Ubuntu 22.04.5 LTS under WSL2 on the team
-  laptop.
+  `llama-server` (llama.cpp) running SmolVLM2-500M. The paper's results come from
+  Alejandro's Apple M2 MacBook Pro on battery with the Metal build (plan revision 10);
+  the CPU-only build and the WSL2 team-laptop telemetry are the earlier platform.
 - **Structure:** Planning documents live in
   `energy-aware-vlm-implementation/` (see "Planning documents" below).
   Implemented components are `src/vlm/`, `src/energy/`, `src/capture/`,
@@ -77,9 +77,10 @@ section pointing at them rather than duplicating them.
   `scripts/jester_replay.py`, `scripts/gate_check.py` and `scripts/gate_sweep.py`
   (`docs/app.md`, "Change gate"). The pilot comparison (fixed 2 s against gated 0.5 s) is
   rerun with `scripts/run_pilot_eval.py` and scored with `scripts/score_pilot_eval.py`
-  (README, "Reproduce the main numbers"); always pass `--interval-s`. Event-level precision,
+  (README, "Other tools"); always pass `--interval-s`. Event-level precision,
   recall, F1 and delay come from `uv run python experiments/score_events.py --suite SUITE_DIR
-  --annotations data/annotations/pilot.csv --out NEW_DIR` (README, "Event scoring").
+  --annotations data/annotations/pilot.csv --out NEW_DIR` (README, "Reproduce the paper's
+  numbers and figures").
 - **Build or package:** `uv run python scripts/llama_runtime.py prepare` builds
   the pinned CPU-only server and verifies model downloads; prerequisites and
   artifact locations are documented in the README. Python package installation
@@ -93,7 +94,13 @@ section pointing at them rather than duplicating them.
   `docs/energy_runbook.md` (powermetrics asks for sudo once unless a NOPASSWD rule covers it;
   tests use `tests/fakes/fake_powermetrics.py`). The report suite is
   `configs/energy_suite_report.json`, run unattended by `scripts/run_energy_suite_detached.sh`;
-  `scripts/energy_report_section.py SUITE...` writes `docs/report/5.2-energy-results.md`.
+  `scripts/energy_report_section.py SUITE...` writes an interim `docs/report/5.2-energy-results.md`
+  (not committed; the paper supersedes it). The six full clips run with
+  `scripts/run_fullclip_suites.sh` (`configs/fullclips/`).
+- **Paper:** `docs/paper/main.tex` (build with `cd docs/paper && tectonic main.tex`).
+  `scripts/report_numbers.py` writes `docs/paper/numbers.json` from the report suite;
+  `scripts/fit_figure.py` and `scripts/teaser_figure.py` draw the paper's two figures into
+  `docs/report/figures/`. Do not change the paper's numbers without rerunning these.
 - **Run a focused test:** After setup, run
   `uv run python -m pytest tests/test_inference_client.py -q` or replace the
   filename with the affected test module.
@@ -124,8 +131,7 @@ section pointing at them rather than duplicating them.
   `src/energy/`), Alejandro owns capture, gating and the application (`app/`,
   `src/capture/`, `src/gates/`), James owns data and event scoring (`data/`,
   `src/evaluation/`, `experiments/score_events.py`), and Shawn owns methods,
-  benchmarks and analysis (`docs/methodology.md`, `experiments/run_benchmarks.py`,
-  `experiments/analyze_results.py`). Coordinate edits to shared documents.
+  benchmarks and analysis (`docs/methodology.md`, `experiments/run_benchmarks.py`). Coordinate edits to shared documents.
 
 ## Selected application
 

@@ -224,3 +224,10 @@ __marimo__/
 /results/
 /data/videos/
 /runs/
+
+# macOS and local archives
+.DS_Store
+*.zip
+# symlinks to local media and runs (the patterns above only match directories)
+/data/videos
+/runs

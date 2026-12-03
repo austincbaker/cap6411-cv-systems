@@ -12,8 +12,7 @@
 # $BRIGHTNESS, and writes all of it to SUITE_DIR/test_conditions.json (copied into every
 # run's suite_run.json). True Tone is not touched. On exit, error or signal a trap turns Wi-Fi
 # and Bluetooth back on and puts the brightness back. With the network back it analyses
-# $PREV_SUITES and this suite, writes docs/report/5.2-energy-results.md and, unless
-# OPEN_PR=0, commits it and opens a draft pull request (never merges).
+# $PREV_SUITES and this suite and writes docs/report/5.2-energy-results.md. It never commits.
 # Logs: SUITE_DIR/wrapper.log (this script) and SUITE_DIR/suite.log (energy_suite.py).
 # Resume a stopped suite by running this script again with the same SUITE_DIR.
 
@@ -26,7 +25,6 @@ CONFIG="${CONFIG:-configs/energy_suite_report.json}"
 DURATION_S="${DURATION_S:-180}"
 BRIGHTNESS="${BRIGHTNESS:-0.5}"
 PREV_SUITES="${PREV_SUITES:-runs/suite-20261127-2017}"
-OPEN_PR="${OPEN_PR:-1}"
 NO_NETWORK_CHANGES="${NO_NETWORK_CHANGES:-0}"  # 1: leave Wi-Fi and Bluetooth alone (testing)
 mkdir -p "$SUITE"
 exec >>"$SUITE/wrapper.log" 2>&1
@@ -141,42 +139,3 @@ done
 uv run python scripts/energy_report_section.py $PREV_SUITES "$SUITE" >>"$SUITE/analysis.log" 2>&1 \
   || log "report section failed (see analysis.log)"
 log "analysis done"
-
-[ "$OPEN_PR" = 1 ] || { log "OPEN_PR=0: not opening a pull request"; exit 0; }
-
-# ---- draft pull request once the network is back (up to 15 min)
-for _ in $(seq 60); do
-  curl -sfI --max-time 5 https://api.github.com >/dev/null && break
-  sleep 15
-done
-BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-git add docs/report
-git commit -q -m "docs(report): energy results section 5.2 from $(basename "$SUITE")
-
-Suite status: $STATUS
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01CYMdHtb9GeTxd24nEnks4R" || log "nothing new to commit"
-git push -q -u origin "$BRANCH" || { log "git push failed"; exit 1; }
-BODY="$SUITE/pr_body.md"
-{
-  echo "Draft for report section 5.2 (energy results on the M2 MacBook Pro). **Do not merge** until the numbers have been reviewed."
-  echo
-  echo "Suite \`$(basename "$SUITE")\`: $STATUS. Battery at start $BATTERY_START. Prepared in code: Wi-Fi and Bluetooth off, auto-brightness off, brightness $BRIGHTNESS; True Tone unchanged."
-  echo
-  sed -n '/^## Key numbers/,/^## /p' docs/report/5.2-energy-results.md | sed '$d'
-  echo
-  [ -f "$SUITE/pr_notes.md" ] && cat "$SUITE/pr_notes.md"
-  echo
-  echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-  echo
-  echo "https://claude.ai/code/session_01CYMdHtb9GeTxd24nEnks4R"
-} >"$BODY"
-if gh pr view "$BRANCH" >/dev/null 2>&1; then
-  gh pr edit "$BRANCH" --body-file "$BODY" && log "updated PR: $(gh pr view "$BRANCH" --json url -q .url)"
-else
-  gh pr create --draft --base main --head "$BRANCH" \
-    --title "Energy results for report section 5.2 (M2 suite, ablations)" \
-    --body-file "$BODY" && log "opened draft PR: $(gh pr view "$BRANCH" --json url -q .url)"
-fi
-log "wrapper done"

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "always-on-vlm"
 version = "0.1.0"
-description = "Local VLM inference and Linux energy telemetry for the CAP6411 project"
+description = "Always-on VLM gesture assistant with a change gate and energy measurement (CAP6411)"
 requires-python = ">=3.10"
 dependencies = [
     "httpx==0.28.1",

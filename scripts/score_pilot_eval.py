@@ -126,7 +126,7 @@ def score_run(run: Path, clip: str, policy: str, windows: list[dict], tol: float
         if any(o["label"] == w["label"] and in_window(w, o["source_time_s"]) for o in onsets)
     )
     return {
-        "label": "Mac mini, functional check",
+        "label": "functional check",
         "clip": clip,
         "policy": policy,
         "interval_s": manifest.get("config", {}).get("interval_s", ""),
