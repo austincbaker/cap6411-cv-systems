@@ -30,19 +30,19 @@
   `llama-server` (llama.cpp) running a compact SmolVLM-family model, CPU-first.
   The experiment platform is Ubuntu 22.04.5 LTS under WSL2 on the team
   laptop.
-- **Structure:** Planning documents live in `TODO_Plan/` and
+- **Structure:** Planning documents live in
   `energy-aware-vlm-implementation/` (see "Planning documents" below).
   Implemented components are `src/vlm/`, `src/energy/`, `src/capture/`,
   `src/contracts/`, `src/gates/`, `src/budget/` (energy-budget controller, items 3a/3c),
   `app/`, `configs/`, `scripts/`, `tests/` and `docs/`.
   Setuptools discovers packages under `src/`; imports are `vlm`, `energy`,
-  `capture`, `contracts`, `gates` and `budget`, not `src.vlm` etc.
+  `capture`, `contracts`, `gates`, `budget` and `evaluation`, not `src.vlm` etc.
   `app/` is not a package under `src/`; run it from the repository root.
   `tests/fixtures/contracts/` holds the item 2d contract fixtures.
   `data/README.md` documents the pilot gestures; `data/annotations/` holds their
   annotations and `data/videos/` is ignored for local raw media.
-  `src/evaluation/` and `experiments/` remain proposed
-  until their items are implemented.
+  `src/evaluation/` is the event matcher and metrics (items 3d/3e), run by
+  `experiments/score_events.py`; `experiments/run_benchmarks.py` is the repeated-trial runner.
 - **Key contracts:** `docs/data-contracts.md` (item `2d`, version `1-draft`
   until James and Shawn sign off) is the authoritative file contract:
   versioned JSONL request, skip and prediction logs, CSV annotations and power
@@ -58,25 +58,28 @@
 ## Setup and commands
 
 Run commands from the repository root unless stated otherwise. `README.md` is
-the single source for install and run steps; keep this section pointing at it
-rather than duplicating it once those steps exist.
+the single source for install steps and for reproducing the main numbers;
+`docs/app.md` documents every component command and app flag. Keep this
+section pointing at them rather than duplicating them.
 
 - **Prerequisites and installation:** Follow `README.md`; install Python
   dependencies with `uv sync --extra dev`. `pyproject.toml` and `uv.lock`
   define and lock dependencies. Pinned model/runtime settings belong in
   `configs/inference.json`, not in this instruction file.
-- **Run locally:** See the README for `uv run python scripts/llama_runtime.py serve`,
-  `uv run vlm-smoke ...` and diagnostic `uv run energy-monitor ...`. The README also
+- **Run locally:** See `docs/app.md` for `uv run python scripts/llama_runtime.py serve`,
+  `uv run vlm-smoke ...` and diagnostic `uv run energy-monitor ...`. It also
   documents `WindowsBatteryReader` and the owner-authorized unplugged
   `scripts/qualify_battery.py` check; see `docs/1b-battery-qualification.md` for the
   qualified Windows battery source and WSL sysfs scale limitation. The fixed-interval
   application is `uv run python -m app.main` (item `1d`); `--policy gated` adds the
-  item `2a` change gate. See the README's "Capture and baseline" section. Check run files against the item `2d`
+  item `2a` change gate. See `docs/app.md`, "The application". Check run files against the item `2d`
   contract with `uv run contracts-check RUN_DIR`. Gate checks on gesture clips use
   `scripts/jester_replay.py`, `scripts/gate_check.py` and `scripts/gate_sweep.py`
-  (README, "Change gate"). The pilot comparison (fixed 2 s against gated 0.5 s) is
+  (`docs/app.md`, "Change gate"). The pilot comparison (fixed 2 s against gated 0.5 s) is
   rerun with `scripts/run_pilot_eval.py` and scored with `scripts/score_pilot_eval.py`
-  (README, "Reproduce the main numbers"); always pass `--interval-s`.
+  (README, "Reproduce the main numbers"); always pass `--interval-s`. Event-level precision,
+  recall, F1 and delay come from `uv run python experiments/score_events.py --suite SUITE_DIR
+  --annotations data/annotations/pilot.csv --out NEW_DIR` (README, "Event scoring").
 - **Build or package:** `uv run python scripts/llama_runtime.py prepare` builds
   the pinned CPU-only server and verifies model downloads; prerequisites and
   artifact locations are documented in the README. Python package installation
@@ -105,10 +108,8 @@ rather than duplicating it once those steps exist.
 
 ## Planning documents
 
-- `TODO_Plan/build-energy-aware-vlm-assistant.md` is the canonical master plan.
-  `energy-aware-vlm-implementation/plan.md` is its synchronized reading copy;
-  only the relative item links differ. Change both in the same commit and add
-  a revision-log entry for any decision change. Do not create a separate
+- `energy-aware-vlm-implementation/plan.md` is the master plan. Add a
+  revision-log entry for any decision change. Do not create a separate
   decisions file.
 - Each work item `1a`–`4g` has one plan file under
   `energy-aware-vlm-implementation/phase-*/` and one GitHub issue (#1–#27)

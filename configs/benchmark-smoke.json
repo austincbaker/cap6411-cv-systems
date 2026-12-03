@@ -1,0 +1,10 @@
+{
+  "benchmark_id": "benchmark-smoke",
+  "policies": [
+    "fixed"
+  ],
+  "sources": [
+    "data/videos/recording_1_thumbs.mov"
+  ],
+  "repeats": 1
+}

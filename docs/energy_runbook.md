@@ -66,7 +66,6 @@ blocks on a later charge.
    ```bash
    git clone https://github.com/austincbaker/cap6411-cv-systems.git
    cd cap6411-cv-systems
-   git checkout energy-suite-macos   # until it is merged; then stay on main
    uv sync --extra dev
    ```
 
