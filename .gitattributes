@@ -1,0 +1,4 @@
+# CVPR author kit files keep their upstream whitespace
+docs/paper/ieeenat_fullname.bst -whitespace
+docs/paper/cvpr.sty -whitespace
+docs/paper/preamble.tex -whitespace
