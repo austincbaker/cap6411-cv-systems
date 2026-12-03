@@ -255,8 +255,8 @@ primary study; these checks do not establish object-event performance.
 
 These come from `scripts/gate_sweep.py`, which decodes a clip once, samples the
 newest frame at every 0.5 s tick, runs the real gate for each setting and
-models inference as a fixed 2.5 s busy time (the Mac mini measured 2.5 to
-2.7 s per call):
+models inference as a fixed 2.5 s busy time (a CPU-only server took 2.5 to
+2.7 s per call; the Metal server in the paper takes about 0.8 s):
 
 ```bash
 uv run python scripts/gate_sweep.py clip.mov --windows clip.windows.csv \
@@ -304,8 +304,8 @@ description (at most 80 characters) followed by `gesture`, which is exactly
 
 `none` is a valid negative. Only `gesture` is the observation; `hands` is there
 because the model writes it before it picks: asked for `gesture` alone,
-SmolVLM2 answers `thumbs_up` for every frame. On the Mac mini an answer is
-about 24 output tokens and a call takes about 2.5 s.
+SmolVLM2 answers `thumbs_up` for every frame. An answer is about 24 output
+tokens.
 
 The app validates every `ok` answer exactly (`vlm.prompts.parse_gesture_answer`,
 no normalizing) and writes the result next to the raw `text` in

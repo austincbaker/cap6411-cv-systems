@@ -5,7 +5,7 @@
 **GitHub blocked by:** [1d (#4)](https://github.com/austincbaker/cap6411-cv-systems/issues/4), [2a (#7)](https://github.com/austincbaker/cap6411-cv-systems/issues/7), [2c (#9)](https://github.com/austincbaker/cap6411-cv-systems/issues/9)
 
 **Phase**: 2 — Deliver a gated application and evaluation contracts
-**Status**: 🟢 Done (gesture onsets and offsets from 2c's validated answers; pilot quality is a Mac mini functional check)
+**Status**: 🟢 Done (gesture onsets and offsets from 2c's validated answers; quality is scored on the full clips in the report)
 **Plan refs**: [Master plan](../plan.md#phase-2--deliver-a-gated-application-and-evaluation-contracts-week-2); D05, D06; R05
 **Depends on**: [1d](../phase-1-live-inference-and-measurement/1d-fixed-interval-application.md), [2a](../phase-2-gated-application-and-contracts/2a-change-and-relevance-gate.md), [2c](../phase-2-gated-application-and-contracts/2c-validated-vlm-responses.md)
 **Blocks**: [3c](../phase-3-budget-control-and-evaluation-tools/3c-budget-aware-application.md)

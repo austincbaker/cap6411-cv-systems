@@ -137,7 +137,7 @@ def parse_ioreg_battery(data: bytes, host_time_s: float) -> dict:
     """A BATTERY_COLUMNS row from ``ioreg -rn AppleSmartBattery -a`` output.
 
     ``power_w`` is voltage x current: negative while discharging, positive while charging.
-    A machine without a battery (a Mac mini) gives an invalid row with an error.
+    A machine without a battery (a desktop Mac) gives an invalid row with an error.
     """
     row = {column: None for column in BATTERY_COLUMNS}
     row["host_time_s"] = host_time_s

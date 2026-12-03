@@ -317,6 +317,11 @@ One report per run and video, so the analyzer can join it with energy by
 
 ## Event matching (draft for 3d)
 
+Superseded: the rules the paper uses are in `src/evaluation/matching.py` (onsets only, same
+label, frame time within the event window ±1 s, one-to-one, scored over the replayed span;
+errors are `duplicate`, `wrong_label` and `false_detection`). The draft below is kept as the
+original proposal.
+
 Parameters are provisional. Item 3h freezes them on validation data.
 
 | Parameter | Draft value |
